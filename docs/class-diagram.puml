@@ -1,0 +1,505 @@
+@startuml SportsClubModel
+' PlantUML version of the class diagrams. This file has 3 diagrams:
+'   1. SportsClubModel  - model, service, utilities and exceptions
+'   2. SportsClubGui    - the JavaFX member app (package sportsclub.gui)
+'   3. SportsClubTests  - the JUnit 5 unit tests (folder test/)
+' Render with: VS Code "PlantUML" extension, IntelliJ, or https://www.plantuml.com/plantuml
+skinparam classAttributeIconSize 0
+skinparam linetype ortho
+hide empty members
+
+package interfaces {
+  interface Displayable {
+    + getDetails() : String
+    + displayInfo() : void
+  }
+  interface Payable {
+    + getPrice() : double
+    + calculateFee() : double
+    + processPayment() : void
+  }
+}
+interface "Comparable<T>" as Comparable {
+  + compareTo(o : T) : int
+}
+
+package model {
+  abstract class Person {
+    - id : int
+    - name : String
+    - age : int
+    - phone : String
+    - email : String
+    # Person(id, name, age, phone, email)
+    + {abstract} getRole() : String
+    # basicDetails() : String
+    + equals(o : Object) : boolean
+    + hashCode() : int
+  }
+  class Member {
+    - skillLevel : SkillLevel
+    - membershipType : MembershipType
+    - privateSessions : boolean
+    - activityStatus : ActivityStatus
+    - registeredActivities : List<SportsActivity>
+    + registerSport(a : SportsActivity) : String
+    + unregisterSport(a : SportsActivity) : void
+    + isRegisteredIn(a : SportsActivity) : boolean
+    + hasPrivateSessions() : boolean
+    + suspend() : void
+    + activate() : void
+  }
+  class Coach {
+    - specialitySport : SportType
+    - yearsOfExperience : int
+    - salary : double
+    - workingHours : int
+    - privateSessions : boolean
+    - assignedActivities : List<SportsActivity>
+    + canCoach(a : SportsActivity) : boolean
+    + assignActivity(a : SportsActivity) : void
+    + calculateMonthlyPay() : double
+    + hasPrivateSessions() : boolean
+  }
+  enum SkillLevel {
+    BEGINNER
+    INTERMEDIATE
+    ADVANCED
+    PROFESSIONAL
+  }
+  enum MembershipType {
+    BASIC
+    SILVER
+    GOLD
+    PLATINUM
+    - discountRate : double
+    + getDiscountRate() : double
+  }
+  enum ActivityStatus {
+    ACTIVE
+    INACTIVE
+    SUSPENDED
+  }
+  enum SportType {
+    SWIMMING
+    BASKETBALL
+    TENNIS
+    VOLLEYBALL
+    FOOTBALL
+  }
+}
+
+package activity {
+  abstract class SportsActivity {
+    - sportId : int
+    - sportName : String
+    - price : double
+    - capacity : int
+    - coach : Coach
+    - participants : List<Member>
+    + {abstract} trainingDuration() : String
+    + {abstract} equipment() : String
+    + {abstract} getSportType() : SportType
+    # {abstract} specificDetails() : String
+    + calculateFee() : double
+    + hasAvailableSlots() : boolean
+    + getAvailableSlots() : int
+    + addParticipant(m : Member) : void
+    + removeParticipant(m : Member) : void
+    + assignCoach(c : Coach) : void
+    + removeCoach() : void
+    + compareTo(o : SportsActivity) : int
+    + getDetails() : String
+  }
+  abstract class TeamSport {
+    + {static} TEAM_KIT_FEE : double = 30
+    - teamSize : int
+    + getNumberOfTeams() : int
+    + setTeamSize(teamSize : int) : void
+    + calculateFee() : double
+  }
+  class Swimming {
+    - poolDepth : int
+    - hasLifeGuard : boolean
+    - noOfLanes : int
+    - noOfPools : int
+    + calculateFee() : double
+  }
+  class Tennis {
+    - equipmentProvided : boolean
+    - courtType : String
+    + equipmentProvided() : boolean
+    + calculateFee() : double
+  }
+  class Basketball {
+    - basketHeight : int
+  }
+  class Volleyball {
+    - netHeight : int
+  }
+  class Football {
+    + {static} DEFAULT_TEAM_SIZE : int = 11
+    + {static} GRASS_FIELD_FEE : double = 40
+    - fieldType : String
+    + setFieldType(fieldType : String) : void
+    + calculateFee() : double
+  }
+}
+
+package payment {
+  class Payment {
+    + {static} PRIVATE_SESSION_FEE : double = 200
+    - paymentId : int
+    - member : Member
+    - activity : SportsActivity
+    - amount : double
+    - status : PaymentStatus
+    - method : PaymentMethod
+    + getPrice() : double
+    + calculateFee() : double
+    + processPayment() : void
+    + processPayment(m : PaymentMethod) : void
+    + cancelPayment() : void
+    + includesPrivateSessions() : boolean
+    + isPaid() : boolean
+  }
+  enum PaymentStatus {
+    PENDING
+    COMPLETED
+    CANCELLED
+    REFUNDED
+  }
+  enum PaymentMethod {
+    CASH
+    CREDIT_CARD
+    DEBIT_CARD
+    BANK_TRANSFER
+    MOBILE_WALLET
+  }
+}
+
+package schedule {
+  class Schedule {
+    - scheduleId : int
+    - activity : SportsActivity
+    - day : DayOfWeek
+    - startTime : LocalTime
+    - endTime : LocalTime
+    - location : String
+    + hasTimeConflict(o : Schedule) : boolean
+    + conflictsWith(o : Schedule) : boolean
+    + isValid() : boolean
+    + displaySchedule() : void
+    + compareTo(o : Schedule) : int
+  }
+}
+
+package service {
+  class SportsClub {
+    - members : List<Member>
+    - coaches : List<Coach>
+    - activities : List<SportsActivity>
+    - schedules : List<Schedule>
+    - payments : List<Payment>
+    + authenticate(memberId, email) : Member
+    + registerMemberToActivity(memberId, activityId) : Payment
+    + assignCoach(coachId, activityId) : void
+    + processPayment(paymentId, method) : Payment
+    + addSchedule(s : Schedule) : void
+    + getActivitiesSortedByPrice() : SportsActivity[]
+    + getWeeklySchedule() : List<Schedule>
+    + getTotalRevenue() : double
+  }
+  class DataSeeder {
+    + {static} createSampleClub() : SportsClub
+  }
+}
+
+package util {
+  class GenericSort <<utility>> {
+    + {static} sort(list : E[]) : void
+    + {static} sort(list : E[], c : Comparator) : void
+    + {static} sort(list : List<E>) : void
+    + {static} sort(list : List<E>, c : Comparator) : void
+  }
+  class Validator <<utility>>
+}
+
+package exceptions {
+  class ActivityFullException
+  class PaymentException
+  class EntityNotFoundException
+  class DuplicateEntityException
+  class MemberNotEligibleException
+  class InvalidAssignmentException
+}
+class Exception
+
+' ---- inheritance / realization ----
+Displayable <|.. Person
+Displayable <|.. SportsActivity
+Displayable <|.. Payment
+Displayable <|.. Schedule
+Payable <|.. Payment
+Comparable <|.. SportsActivity
+Comparable <|.. Schedule
+Person <|-- Member
+Person <|-- Coach
+SportsActivity <|-- Swimming
+SportsActivity <|-- Tennis
+SportsActivity <|-- TeamSport
+TeamSport <|-- Basketball
+TeamSport <|-- Volleyball
+TeamSport <|-- Football
+Exception <|-- ActivityFullException
+Exception <|-- PaymentException
+Exception <|-- EntityNotFoundException
+Exception <|-- DuplicateEntityException
+Exception <|-- MemberNotEligibleException
+Exception <|-- InvalidAssignmentException
+
+' ---- associations ----
+Member "0..*" -- "0..*" SportsActivity : registers in >
+Coach "0..1" -- "0..*" SportsActivity : coaches >
+Payment "0..*" --> "1" Member
+Payment "0..*" --> "1" SportsActivity
+Schedule "0..*" --> "1" SportsActivity
+SportsClub o-- "0..*" Member
+SportsClub o-- "0..*" Coach
+SportsClub o-- "0..*" SportsActivity
+SportsClub o-- "0..*" Schedule
+SportsClub o-- "0..*" Payment
+SportsClub ..> GenericSort
+DataSeeder ..> SportsClub
+@enduml
+
+@startuml SportsClubGui
+' The JavaFX member app: every class is in package sportsclub.gui.
+skinparam classAttributeIconSize 0
+hide empty members
+
+package javafx <<Frame>> {
+  abstract class Application {
+    + {abstract} start(stage : Stage) : void
+  }
+  class HBox
+  class BorderPane
+}
+
+package gui {
+  class Launcher {
+    + {static} main(args : String[]) : void
+  }
+  class ImpulseApp {
+    - club : SportsClub
+    - member : Member
+    - scene : Scene
+    + start(stage : Stage) : void
+    + showPage(page : Parent) : void
+    + signOut() : void
+    + getClub() : SportsClub
+    + getMember() : Member
+    + setMember(member : Member) : void
+    - createClub() : SportsClub
+  }
+  class Theme <<utility>> {
+    + {static} FOREST, LIME, PAPER, ... : String
+    + {static} TITLE, CARD, BUTTON, FIELD, ... : String
+    + {static} sportColor(type : SportType) : String
+    + {static} loadFonts() : void
+    + {static} logoImage() : Image
+    + {static} logo(height : double) : ImageView
+    + {static} label(text : String, style : String) : Label
+    + {static} card(children : Node...) : VBox
+    + {static} button(text : String) : Button
+    + {static} whiteButton(text : String) : Button
+    + {static} redButton(text : String) : Button
+    - {static} makeButton(text, normalStyle, hoverStyle) : Button
+    + {static} badge(text, background, textColor) : Label
+    + {static} sportLabel(text : String, sport : SportType) : Label
+    + {static} darkBadge(text : String) : Label
+    + {static} money(amount : double) : String
+    + {static} pretty(enumName : String) : String
+  }
+  class WelcomePage {
+    - app : ImpulseApp
+    - idField : TextField
+    - emailField : TextField
+    - message : Label
+    - signIn() : void
+    - showError(text : String) : void
+    + {static} createBrandPanel() : VBox
+  }
+  class JoinPage {
+    - app : ImpulseApp
+    - nameField, ageField, phoneField, emailField : TextField
+    - skillBox : ComboBox<SkillLevel>
+    - planBox : ComboBox<MembershipType>
+    - privateBox : CheckBox
+    - rulesBox : CheckBox
+    - message : Label
+    - join() : void
+    - showError(text : String) : void
+  }
+  class MemberPage {
+    # app : ImpulseApp
+    # club : SportsClub
+    # member : Member
+    # content : VBox
+    - message : Label
+    - scrollPane : ScrollPane
+    + MemberPage(app, title, subtitle)
+    + showMessage(text : String) : void
+    + showError(text : String) : void
+    - createSidebar(currentPage : String) : VBox
+    - navButton(text, currentPage) : Button
+    # reserve(activity : SportsActivity) : void
+    # numberBox(title, value, color) : VBox
+    # myPayments() : List<Payment>
+    # amountDue() : double
+    # myPriceFor(activity : SportsActivity) : double
+    # mySessions() : List<Schedule>
+    # sessionText(s : Schedule) : String
+    # receiptText(p : Payment) : String
+  }
+  class HomePage {
+    - createSuggestion(a : SportsActivity) : HBox
+  }
+  class ActivitiesPage {
+    - sportBox : ComboBox<String>
+    - sortBox : ComboBox<String>
+    - cards : FlowPane
+    - showCards() : void
+    - createCard(a : SportsActivity) : VBox
+  }
+  class MyActivitiesPage {
+    - createRow(a : SportsActivity) : HBox
+    - cancelReservation(a : SportsActivity) : void
+  }
+  class TimetablePage {
+    - wholeClubBox : CheckBox
+    - week : HBox
+    - showWeek() : void
+    - createSessionBox(s : Schedule) : VBox
+  }
+  class PaymentsPage {
+    - createRow(p : Payment) : HBox
+    + {static} statusBadge(p : Payment) : Label
+  }
+  class PayPage {
+    - payment : Payment
+    - methodBox : ComboBox<PaymentMethod>
+    - cardNumberField, expiryField, cvvField : TextField
+    - confirmBox : CheckBox
+    - isCard(method : PaymentMethod) : boolean
+    - pay() : void
+    - finishPayment(method : PaymentMethod) : void
+  }
+  class CoachesPage {
+    - createCard(c : Coach) : VBox
+  }
+  class ProfilePage {
+    - nameField, ageField, phoneField, emailField : TextField
+    - skillBox : ComboBox<SkillLevel>
+    - privateBox : CheckBox
+    - planBox : ComboBox<MembershipType>
+    - saveDetails() : void
+    - changePlan() : void
+  }
+}
+
+class SportsClub <<service>>
+class Member <<model>>
+
+' ---- inheritance ----
+Application <|-- ImpulseApp
+HBox <|-- WelcomePage
+HBox <|-- JoinPage
+BorderPane <|-- MemberPage
+MemberPage <|-- HomePage
+MemberPage <|-- ActivitiesPage
+MemberPage <|-- MyActivitiesPage
+MemberPage <|-- TimetablePage
+MemberPage <|-- PaymentsPage
+MemberPage <|-- PayPage
+MemberPage <|-- CoachesPage
+MemberPage <|-- ProfilePage
+
+' ---- associations / dependencies ----
+Launcher ..> ImpulseApp : launches
+ImpulseApp --> "1" SportsClub : club
+ImpulseApp --> "0..1" Member : signed-in member
+WelcomePage --> ImpulseApp
+JoinPage --> ImpulseApp
+MemberPage --> ImpulseApp
+WelcomePage ..> JoinPage : opens
+JoinPage ..> WelcomePage : uses createBrandPanel()
+MemberPage ..> SportsClub : calls the service
+MyActivitiesPage ..> PayPage : Pay now
+PaymentsPage ..> PayPage : Pay now
+PayPage ..> PaymentsPage : after paying
+MemberPage ..> PaymentsPage : after reserve()
+MemberPage ..> Theme : styles
+WelcomePage ..> Theme
+JoinPage ..> Theme
+
+note right of PayPage
+  Lab 9: payButton.disableProperty()
+         .bind(confirmBox.selectedProperty().not())
+  Lab 11: new Thread(() -> { sleep(1000);
+         Platform.runLater(...) }).start()
+end note
+@enduml
+
+@startuml SportsClubTests
+' The JUnit 5 unit tests (folder test/, same packages as the classes they test).
+skinparam classAttributeIconSize 0
+hide empty members
+
+package "test/sportsclub/payment" {
+  class PaymentTest {
+    - {static} DELTA : double = 0.001
+    - coach : Coach
+    - swimming : Swimming
+    - member : Member
+    - payment : Payment
+    ~ setUp() : void    (@BeforeEach)
+    ~ 16 test methods   (@Test / @RepeatedTest)
+  }
+}
+
+package "test/sportsclub/activity" {
+  class FootballTest {
+    - {static} DELTA : double = 0.001
+    - football : Football
+    - footballCoach : Coach
+    - swimmingCoach : Coach
+    - member : Member
+    ~ setUp() : void    (@BeforeEach)
+    ~ 16 test methods   (@Test / @RepeatedTest)
+  }
+}
+
+class Payment
+class Football
+class Swimming
+class Coach
+class Member
+class "org.junit.jupiter.api.Assertions" as Assertions <<JUnit 5>> {
+  + {static} assertEquals(...)
+  + {static} assertTrue(...) / assertFalse(...)
+  + {static} assertNull(...) / assertNotNull(...)
+  + {static} assertThrows(...)
+  + {static} assertAll(...)
+}
+
+PaymentTest ..> Payment : tests
+PaymentTest ..> Swimming
+PaymentTest ..> Coach
+PaymentTest ..> Member
+PaymentTest ..> Assertions
+FootballTest ..> Football : tests
+FootballTest ..> Coach
+FootballTest ..> Member
+FootballTest ..> Assertions
+@enduml
