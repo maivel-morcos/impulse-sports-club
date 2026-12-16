@@ -372,16 +372,4 @@ The test data: *Football U-16* with a base price of 500 EGP and 22 places, on **
 [        38 tests successful      ]
 [         0 tests failed          ]
 ```
-
-**Test design.** A good test suite is not necessarily a large one: a handful of well-designed tests is better than
-many random ones.
-
-* `PaymentTest` runs the constructor, `calculateFee()`, `getPrice()`, both `processPayment()` methods,
-  `cancelPayment()`, `includesPrivateSessions()` and `isPaid()`, and **every branch** of the fee calculation and of
-  the payment states (code coverage). Only the text methods `getDetails()` and `toString()` are not tested.
-* `FootballTest` runs both branches of `Football.calculateFee()` (grass / not grass), the code it inherits from
-  `TeamSport` (team kit fee, `getNumberOfTeams()`, `setTeamSize()`) and from `SportsActivity` (participants, free
-  places, coach, `compareTo`, the constructor checks). The text methods `getDetails()`, `equipment()` and
-  `toString()` are not tested.
-
 ---
