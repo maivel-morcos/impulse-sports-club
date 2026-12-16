@@ -10,82 +10,27 @@
 * the **model and business logic**: plain Java with no dependencies
 * a **JavaFX member app**: club members sign up or sign in, enter their details, browse and reserve activities, pay online, and follow their timetable. The GUI code is kept simple so that a beginner can read it.
 * a **console demo** that walks through every OOP concept and every exception, including the club-side operations such as adding coaches and activities
-* **JUnit 5 unit tests** for the `Payment` class and the `Football` activity class (see [section 11](#11-unit-testing-with-junit-5))
+* **JUnit 5 unit tests** for the `Payment` class and the `Football` activity class (see [section 9](#9-unit-testing-with-junit-5))
 
 | Document | Content |
 |---|---|
 | [docs/class-diagram.md](docs/class-diagram.md) | UML class diagrams (Mermaid) for the model, the GUI and the unit tests, with an explanation of every relationship |
 | [docs/class-diagram.puml](docs/class-diagram.puml) | The same three class diagrams in PlantUML |
 | [docs/system-architecture.md](docs/system-architecture.md) | Layers, packages, page flow, sequence diagrams (reserve, pay with a thread), payment states, error handling, testing |
-| [docs/assets/](docs/assets/) | The Impulse logo (transparent PNG + original) |
+| [docs/assets/](docs/assets/) | The Impulse logo |
 | [docs/screenshots/](docs/screenshots/) | Screenshots of every page |
 
 ---
 
 ## 1. How to build and run
 
-Requirements: **JDK 17 or newer** (tested with JDK 27). The GUI also needs the **JavaFX SDK**
-(tested with JavaFX 27, from <https://gluonhq.com/products/javafx/>).
-
-### Member app (Windows)
-
-Double-click **`run-gui.bat`**, or run it from a terminal:
-
-```bat
-run-gui.bat                                   :: uses JAVAFX_HOME, or the SDK in Downloads
-run-gui.bat C:\path\to\javafx-sdk-27.0.1.1    :: or point to the SDK explicitly
-```
-
 Sign in with the demo account **member ID `1003`, email `karim@mail.com`**, or create a new account with the *New here? Join Impulse* button.
 Other demo members: `1001` / `hana@mail.com`, `1002` / `nour@mail.com`, … `1008` / `mariam@mail.com`.
 To pay by card, use the test number **4111 1111 1111 1111**, any future expiry date (MM/YY) and any 3-digit CVV.
 
-By hand (any OS; replace `FX` with your SDK's `lib` folder):
-
-```bash
-javac --module-path "$FX" --add-modules javafx.controls -d out $(find src -name "*.java")
-cp -r src/sportsclub/gui/fonts src/sportsclub/gui/images out/sportsclub/gui/
-java  --module-path "$FX" --add-modules javafx.controls -cp out sportsclub.gui.Launcher
-```
-
-**IntelliJ IDEA:**
-1. *File → Project Structure → Libraries → + Java* → select the SDK's `lib` folder.
-2. Mark `src` as the *Sources Root*. IntelliJ copies the font and image files automatically.
-3. Run `sportsclub.gui.Launcher` with VM options:
-   `--module-path "C:\path\to\javafx-sdk-27.0.1.1\lib" --add-modules javafx.controls`
-
-### Console demo (no JavaFX needed)
-
-Double-click **`run-console.bat`**, or:
-
-```bash
-javac -d out-console $(find src -name "*.java" -not -path "*/gui/*")
-java  -cp out-console sportsclub.Main
-```
-
-It prints 7 sections: initial data, polymorphism, generic sort, registration and payments,
-schedules, exception handling (11 error cases, each caught and explained) and the final state.
-
-### Unit tests (no JavaFX needed)
-
-Double-click **`run-tests.bat`**, or:
-
-```bash
-javac -cp lib/junit-platform-console-standalone-1.11.4.jar -d out-test $(find src test -name "*.java" -not -path "*/gui/*")
-java -jar lib/junit-platform-console-standalone-1.11.4.jar execute --class-path out-test --scan-class-path
-```
-
-The JUnit 5 jar is included in [lib/](lib/). The result is a tree of all tests, with ✔ for each test that passed
-(see [section 11](#11-unit-testing-with-junit-5)).
-
-**IntelliJ IDEA:** mark `test` as the *Test Sources Root*, add `lib/junit-platform-console-standalone-1.11.4.jar`
-as a library (or let IntelliJ add *JUnit 5* when it offers to), then right-click `PaymentTest` or `FootballTest` → *Run*.
-
----
-
 ## 2. The member app (GUI)
 
-The GUI is for **club members** (the users), not for staff. Members only see and change their own data.
+The GUI is for **club members**
 Club-side work (adding coaches, activities and sessions) is done through the `SportsClub` service. The console demo and `DataSeeder` show it.
 
 | Page | What the member can do |
@@ -114,105 +59,35 @@ Messages (success in green, errors in red) appear **at the top of the page**. Th
 | ![After reserving](docs/screenshots/reserved.png) | ![Pay a bill](docs/screenshots/pay.png) |
 | ![Payment done, with receipt](docs/screenshots/pay-done.png) | ![Error message](docs/screenshots/welcome-error.png) |
 
-### Design
-
-* **Colour palette.** Taken from the stylesheet of [onevill.org](https://onevill.org/): forest greens, a lime accent and a warm paper background. It also matches the Impulse logo.
-
-  | forest | forest 2 | forest 3 | lime | olive | green | deep green | paper | line | ink | body |
-  |---|---|---|---|---|---|---|---|---|---|---|
-  | `#0E2A22` | `#143529` | `#1B4232` | `#C6E86B` | `#55700F` | `#2FA04A` | `#0D5C2E` | `#F3F1E7` | `#E0DCCC` | `#14201A` | `#47544C` |
-
-  Each sport has its own green (cards, chips, timetable blocks). The colours and styles are defined once, in [Theme.java](src/sportsclub/gui/Theme.java).
-* **Typography.** The **Mulish** font (the same as onevill.org) is bundled in [gui/fonts](src/sportsclub/gui/fonts/) under the SIL Open Font License. Headings are large: page titles 38 px, hero greeting 38 px, section titles 22 px, prices 24 px.
-* **Shapes.** Pill-shaped buttons and badges; white cards with 18 px rounded corners. Buttons turn lighter when the mouse is over them.
-* **Logo.** The Impulse shield, cut out of its background ([docs/assets/impulse-logo.png](docs/assets/impulse-logo.png)). It is used on the welcome and join pages, in the sidebar and as the window icon.
-
-### How the GUI code is written (beginner-friendly)
-
-The GUI only uses what the JavaFX labs (Lab 9, 10 and 11) cover:
-
-| Lab topic | Where it is used |
-|---|---|
-| **Stage, Scene, root** | `ImpulseApp.start()` creates one `Scene`. To change the page we only change its root: `scene.setRoot(new HomePage(app))`. |
-| **Panes** | `HBox`, `VBox`, `GridPane` (forms), `FlowPane` (activity and coach cards), `BorderPane` (sidebar on the left, page in the centre), `ScrollPane` |
-| **Controls** | `Label`, `Button`, `TextField`, `ComboBox`, `CheckBox` |
-| **Style with `setStyle`** | `label.setStyle(Theme.TITLE)`. Every style is a `String` constant in `Theme`. There is no CSS file. |
-| **Image / ImageView** | the logo: `new ImageView(new Image("sportsclub/gui/images/impulse-logo.png"))` |
-| **Property binding** | `createButton.disableProperty().bind(rulesBox.selectedProperty().not())` on the join page, and the same for *Pay now* and the *I confirm…* box on the pay page |
-| **Event handling with lambdas** | `button.setOnAction(e -> signIn())`, `comboBox.setOnAction(e -> showCards())`, `checkBox.setOnAction(e -> showWeek())` |
-| **Mouse events** | `button.setOnMouseEntered(...)` / `setOnMouseExited(...)` change a button's colour when the mouse is over it |
-| **Thread + `Platform.runLater`** | `PayPage` processes the payment in a background `Thread` (it waits 1 second, as if talking to the bank). Then `Platform.runLater(...)` saves the payment and shows the receipt on the JavaFX thread, because only that thread may change the screen. |
-
-* **One class per page.** Each page builds everything in its **constructor**. To show new data after a change
-  (a reservation, a payment, a saved profile) we simply **create the page again** and show it, e.g.
-  `app.showPage(new PaymentsPage(app))`.
-* **`MemberPage` is the superclass** of the 8 member pages (`extends BorderPane`). It builds the sidebar, the title, the
-  message label and the `content` box; each subclass only adds its own boxes to `content` (**inheritance**). It also has
-  the methods that several pages need: `reserve(activity)`, `myPayments()`, `myPriceFor(activity)` (which calls the
-  **polymorphic** `calculateFee()` of each sport and applies the membership discount), `mySessions()`, `receiptText(payment)`.
-* **Exceptions are caught where they happen.** Every button that calls the service has its own `try / catch`, with
-  **one `catch` for each exception** the method declares, e.g. reserving catches `EntityNotFoundException`,
-  `MemberNotEligibleException`, `DuplicateEntityException` and `ActivityFullException`. The error text is shown in a red
-  label at the top of the page with `showError(e.getMessage())`. The form keeps what the user typed, so a wrong card number can be corrected.
-* The GUI contains **no business rules**. It only calls `SportsClub`.
-
----
-
 ## 3. Project requirements and where they are met
 
-| Requirement (from the project sheet) | Where in the code |
+| Requirement | Where in the code |
 |---|---|
 | Members, coaches, sports activities, schedules, payments | `model.Member`, `model.Coach`, `activity.*`, `schedule.Schedule`, `payment.Payment` |
 | Inheritance with **abstract superclasses** | `Person` → `Member`, `Coach`; `SportsActivity` → `TeamSport` → `Basketball`, `Volleyball`, `Football`; `SportsActivity` → `Swimming`, `Tennis`; GUI: `MemberPage` → 8 pages |
 | **Polymorphism** | `calculateFee()`, `trainingDuration()`, `equipment()`, `getSportType()`, `getRole()`, `getDetails()` are called through superclass or interface references |
 | **At least one interface** | `Payable`, `Displayable` (our own) + `Comparable<T>` (Java) |
 | **Sports activities sorted using the generic sort method** | `util.GenericSort.sort(E[])` with `E extends Comparable<? super E>`, called by `SportsClub.getActivitiesSortedByPrice()` (Activities page, Home recommendations) |
-| Class design guidelines (Chapter 13) | See [section 7](#7-class-design-guidelines-chapter-13) |
-| Exception handling | `exceptions` package, `Validator`, a `try / catch` in every GUI action (see [section 6](#6-exception-handling)) |
+| Class design guidelines | See [section 6](#6-class-design-guidelines) |
+| Exception handling | `exceptions` package, `Validator`, a `try / catch` in every GUI action (see [section 5](#5-exception-handling)) |
 | UI | JavaFX member app (see [section 2](#2-the-member-app-gui)) |
-| Unit testing | JUnit 5 tests for `Payment` (`test/sportsclub/payment/PaymentTest.java`) and `Football` (`test/sportsclub/activity/FootballTest.java`), see [section 11](#11-unit-testing-with-junit-5) |
+| Unit testing | JUnit 5 tests for `Payment` (`test/sportsclub/payment/PaymentTest.java`) and `Football` (`test/sportsclub/activity/FootballTest.java`), see [section 9](#9-unit-testing-with-junit-5) |
 
 ---
 
-## 4. From our notes to the final design
+## 4. Classes explained
 
-We built the design from our group's handwritten notes. Most of it was used exactly as written.
-The table lists what we **added or changed**, and why.
-
-| In the notes | In the code | Why |
-|---|---|---|
-| `SportsActivity` abstract with `sportId, sportName, price, capacity, participantsCount` | Same, but `participantsCount` is taken from a `List<Member> participants` | The club must know *who* joined, not only how many. A separate counter could get out of sync with the list. |
-| `teamSize` repeated in Basketball, Volleyball, Football | New abstract class **`TeamSport`** holds `teamSize` | Avoids duplicate code; this gives a second level of inheritance. |
-| Swimming `noOF --- : int` (unreadable) | `noOfLanes` | Most likely meaning. |
-| Football: only `teamSize` | Added `fieldType` (grass / artificial turf) | Gives Football its own behaviour: grass fields add a maintenance fee. |
-| Tennis: `equipmentProvided()` | Kept, plus `courtType`; rental fee when equipment is provided | Gives Tennis its own `calculateFee()`. |
-| `displayInfo()` abstract void | Interface **`Displayable`**: abstract `getDetails(): String` + default `displayInfo()` that prints it | The GUI needs the text as a String. Each class still overrides its own version (polymorphism). |
-| `Payable` with `calculateFee(), getPrice(), processPayment()`; `Payment implements Payable` | Exactly that, plus `cancelPayment()` | As in the notes. |
-| `skillLevel`, `membershipType`, `activityStatus`, `status` as `String` | **Enums**: `SkillLevel`, `MembershipType` (holds the discount %), `ActivityStatus`, `PaymentStatus`, plus `PaymentMethod`, `SportType` | Typos become impossible (a String could hold "gld"), and the compiler checks the values. |
-| `specialitySport: String` (Coach) | `SportType` enum + `canCoach(activity)` | Lets us reject a tennis coach being assigned to football. |
-| `privateSessions(): boolean` in Member and Coach | `hasPrivateSessions()` in both; a member pays the private-session fee only if the coach offers them | Connects the two fields with a real rule. |
-| `registerSport(): String` | `registerSport(SportsActivity): String`, keeps both sides of the link in sync | |
-| Schedule (proposed class) | Used as proposed; added `conflictsWith()` (same location/coach/activity), `Comparable` (day, time), `getDurationMinutes()` | Overlapping times alone are fine (two different pools); a real clash needs a shared resource. |
-| A manager class was not in the notes | **`SportsClub`** (like `LibraryManager` in the example) | One place for all collections and business rules, used by both the GUI and the console. |
-| Exception hierarchy slide | 6 checked exceptions (each `extends Exception`) + `IllegalArgumentException` for bad input | |
-| Coach `workingHours` | Used as the maximum hours per week; schedules/assignments that go over it are rejected | Gives the field a purpose. |
-| `id: int  « club membership id »` | Members sign in with this ID + their email (`SportsClub.authenticate`); each email can be used only once | Lets the GUI serve the member who is using it. |
-
----
-
-## 5. Classes explained
-
-### 5.1 Interfaces (`sportsclub.interfaces`)
+### 4.1 Interfaces (`sportsclub.interfaces`)
 * **`Payable`**: `getPrice()`, `calculateFee()`, `processPayment()`. Implemented by `Payment`.
 * **`Displayable`**: `getDetails()` (abstract) and `displayInfo()` (default method). Implemented by `Person`, `SportsActivity`, `Payment` and `Schedule`, four classes with no other link, so one `List<? extends Displayable>` can print any of them.
 * **`Comparable<T>`** (Java): `SportsActivity` compares by **price**; `Schedule` by **day, then start time**.
 
-### 5.2 People (`sportsclub.model`)
+### 4.2 People (`sportsclub.model`)
 * **`Person`** *(abstract)*: `id` (club membership ID, `final`), `name`, `age`, `phone`, `email`, with validating setters. Abstract `getRole()`. `equals/hashCode` use the ID.
 * **`Member`**: `skillLevel`, `membershipType`, `privateSessions`, `activityStatus`, `registeredActivities`. `registerSport()` checks that the status is ACTIVE, that the member is not already registered, and that the activity has room. Also has `suspend()` and `activate()`.
 * **`Coach`**: `specialitySport`, `yearsOfExperience`, `salary`, `workingHours`, `privateSessions`, `assignedActivities`. `canCoach()`, `assignActivity()`, `calculateMonthlyPay()` (salary + 150 per year of experience).
 
-### 5.3 Sports activities (`sportsclub.activity`)
+### 4.3 Sports activities (`sportsclub.activity`)
 * **`SportsActivity`** *(abstract)*: common data and behaviour: `hasAvailableSlots()`, `addParticipant()`, `assignCoach()`, `compareTo()` (by price). It declares the abstract methods `trainingDuration()`, `equipment()`, `getSportType()` and `specificDetails()`. `getDetails()` is a final **template method**: it combines the common text with each subclass's `specificDetails()`.
 * **`TeamSport`** *(abstract)*: `teamSize`, `getNumberOfTeams()`, and adds a team-kit fee.
 * **`Swimming`**: `poolDepth`, `hasLifeGuard`, `noOfLanes`, `noOfPools`. Adds a lifeguard fee.
@@ -231,20 +106,20 @@ The table lists what we **added or changed**, and why.
 **Final payment amount** = `activity.calculateFee()` × (1 − membership discount) + 200 if the member wants private sessions **and** the coach offers them.
 Membership discounts: BASIC 0 %, SILVER 10 %, GOLD 20 %, PLATINUM 30 %. Amounts are shown in EGP.
 
-### 5.4 Payments (`sportsclub.payment`)
+### 4.4 Payments (`sportsclub.payment`)
 * **`Payment`** implements `Payable`: `paymentId`, `member`, `activity`, `amount` (fixed when the payment is created), `status`, `method`, dates.
   `processPayment()` / `processPayment(PaymentMethod)` (overloaded) work only when PENDING. `cancelPayment()` turns PENDING into CANCELLED and COMPLETED into REFUNDED.
 * **`PaymentStatus`**: PENDING, COMPLETED, CANCELLED, REFUNDED. **`PaymentMethod`**: CASH, cards, bank transfer, mobile wallet. The member app offers the online methods; cash is paid at the reception.
 
-### 5.5 Schedules (`sportsclub.schedule`)
+### 4.5 Schedules (`sportsclub.schedule`)
 * **`Schedule`**: `scheduleId`, `activity`, `day` (`DayOfWeek`), `startTime`, `endTime` (`LocalTime`), `location`.
   `isValid()`, `hasTimeConflict()` (same day + overlapping times), `conflictsWith()` (overlap **and** same location/activity/coach), `displaySchedule()`.
 
-### 5.6 Service (`sportsclub.service`)
+### 4.6 Service (`sportsclub.service`)
 * **`SportsClub`**: the manager. Add/remove/find members, coaches, activities and schedules; `authenticate(id, email)`; `assignCoach`; `registerMemberToActivity` (creates a PENDING payment); `processPayment` / `cancelPayment`; sorting (`getActivitiesSortedByPrice`, `getActivitiesSorted(Comparator)`, `getWeeklySchedule`); reports; ID generation for new records. Getters return **read-only** lists.
 * **`DataSeeder`**: `createSampleClub()` (5 coaches, 6 activities, 7 sessions, 4 members). `addSampleRegistrations()` adds 4 more members, 5 sessions, and some bookings and payments for the GUI.
 
-### 5.7 Utilities (`sportsclub.util`)
+### 4.7 Utilities (`sportsclub.util`)
 * **`GenericSort`**: generic selection sort / insertion sort:
   ```java
   public static <E extends Comparable<? super E>> void sort(E[] list)
@@ -255,7 +130,7 @@ Membership discounts: BASIC 0 %, SILVER 10 %, GOLD 20 %, PLATINUM 30 %. Amounts 
   The same method sorts `SportsActivity[]`, `Schedule` lists, `Integer[]` and `String[]`. With `? super E` it also accepts a `Swimming[]`, even though `compareTo` is written in `SportsActivity`.
 * **`Validator`**: reusable checks: text, numbers, ranges, email, phone, and the payment details (**card number with the Luhn checksum**, expiry date `MM/YY`, CVV).
 
-### 5.8 GUI (`sportsclub.gui`)
+### 4.8 GUI (`sportsclub.gui`)
 * **`Launcher`** → **`ImpulseApp`** (`extends Application`): loads the fonts and the sample data, keeps the signed-in `Member`, and shows a page with `showPage(page)` (changes the root of the scene). `signOut()` goes back to the welcome page.
 * **`Theme`**: palette, style strings for `setStyle`, sport colours, font loading, logo, and small helpers (`label`, `card`, `button`, `badge`, `money`, `pretty`).
 * **`WelcomePage`** (`extends HBox`): logo panel + sign-in form. **`JoinPage`** (`extends HBox`): logo panel + join form (`GridPane`).
@@ -265,7 +140,7 @@ Membership discounts: BASIC 0 %, SILVER 10 %, GOLD 20 %, PLATINUM 30 %. Amounts 
 
 ---
 
-## 6. Exception handling
+## 5. Exception handling
 
 ```
 Exception
@@ -291,7 +166,7 @@ Exception
 
 ---
 
-## 7. Class design guidelines (Chapter 13)
+## 6. Class design guidelines
 
 | Guideline | How we applied it |
 |---|---|
@@ -308,7 +183,7 @@ Exception
 
 ---
 
-## 8. OOP concepts at a glance (for the presentation)
+## 7. OOP concepts
 
 | Concept | Example in the code |
 |---|---|
@@ -328,27 +203,7 @@ Exception
 
 ---
 
-## 9. Possible extensions and how small the change is
-
-These are likely discussion questions. The design keeps each change local.
-
-| Extension | What to change |
-|---|---|
-| **Add a new sport** (e.g. Handball) | 1 new class `Handball extends TeamSport` + 1 enum constant in `SportType` + a colour in `Theme.sportColor`. Cards, filters, prices, reservations and the timetable work automatically. |
-| New membership plan (e.g. STUDENT 15 %) | 1 line in `MembershipType`. The sign-up form and the profile plan cards pick it up automatically. |
-| New payment method (e.g. InstaPay) | 1 line in `PaymentMethod` + add it to the `methodBox` list in `PayPage`. |
-| Different sort order | Pass a `Comparator` to `getActivitiesSorted(...)` and add 1 option to the "Sort by" box. |
-| Another payable thing (equipment shop, locker rental) | New class `implements Payable`. |
-| New page (e.g. Notifications) | New class `extends MemberPage` + 1 sidebar button (2 lines) in `MemberPage.createSidebar`. |
-| More unit tests | New test class in `test/` (same package as the class under test). `run-tests.bat` finds it automatically. |
-| Staff / admin app | Admin pages with their own sidebar (like `MemberPage`); the same `SportsClub` service already has all the admin methods. |
-| Passwords | Add a hashed password field to `Member` and check it in `SportsClub.authenticate`. |
-| Change the look | Edit the colours and style strings in `Theme.java`. |
-| Save data to files / database | Add a `repository` package used by `SportsClub`. Model and GUI stay the same. |
-
----
-
-## 10. Project structure
+## 8. Project structure
 
 ```
 advanced programming project/
@@ -383,7 +238,7 @@ advanced programming project/
                      PaymentsPage, PayPage, CoachesPage, ProfilePage, fonts/, images/
 ```
 
-## 11. Unit testing with JUnit 5
+## 9. Unit testing with JUnit 5
 
 **What is unit testing?** Testing one class at a time, on its own, as soon as it is written. Only when every
 class works do we test several classes together (integration testing). *Successful compilation is only the first
@@ -530,11 +385,3 @@ many random ones.
   `toString()` are not tested.
 
 ---
-
-## 12. Next steps
-
-- [ ] Split the presentation parts between team members (each person explains the classes and OOP concepts they built)
-- [ ] (Optional) Save and load the club data to a file, so new members and bookings survive a restart
-- [x] JUnit tests for `Payment` (fee calculation, discounts, payment states, exceptions)
-- [x] JUnit tests for `Football` (fees, teams, participants, coach, sorting, invalid data)
-- [ ] (Optional) More JUnit tests: schedule conflicts, card validation and the generic sort
